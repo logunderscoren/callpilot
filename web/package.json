@@ -1,0 +1,10 @@
+{
+  "name": "callpilot-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --config ../vite.config.ts --mode demo",
+    "build": "tsc -p . && vite build --config ../vite.config.ts --mode demo --outDir dist",
+    "preview": "vite preview --config ../vite.config.ts --outDir dist"
+  }
+}

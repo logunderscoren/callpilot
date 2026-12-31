@@ -1,0 +1,42 @@
+{
+  "name": "callpilot",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {"node": ">=22.12"},
+  "scripts": {
+    "build": "tsc -p server && tsc -p web && vite build",
+    "build:demo": "npm --prefix web run build",
+    "preview": "vite preview",
+    "start": "node dist/server/index.js",
+    "dev": "concurrently -k \"node --watch --import tsx server/index.ts\" \"vite\"",
+    "test": "node --import tsx --test --test-concurrency=1 tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.2.6",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.2.1",
+    "helmet": "^8.1.0",
+    "lucide-react": "^0.562.0",
+    "luxon": "^3.7.2",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
+    "twilio": "^5.12.0",
+    "ws": "^8.18.3",
+    "zod": "^4.2.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/luxon": "^3.7.1",
+    "@types/node": "^22.19.3",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "@types/ws": "^8.18.1",
+    "@vitejs/plugin-react": "^5.1.2",
+    "concurrently": "^9.2.1",
+    "fast-xml-parser": "^5.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.0"
+  }
+}
