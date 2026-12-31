@@ -1,3 +1,5 @@
+import { formatPhone } from '../shared/market'
+import { preview } from './prospect'
 import type { Call, Turn } from '../shared/types'
 
 export const outcome = {
@@ -7,16 +9,14 @@ export const outcome = {
 export const sourceNames = {
   demo: 'Demo', simulator: 'Simulator', twilio: 'Twilio',
 }
-export const money = (value: number) => '$' + value.toLocaleString('en-US')
+
 export const caller = (call: Call) => call.name || formatPhone(call.phone) || 'Unknown caller'
 export const service = (call: Call) => call.service || ({
   pricing: 'Pricing inquiry', emergency: 'Emergency', callback: 'Callback request',
   booking: 'Appointment', unknown: 'General inquiry',
 })[call.intent]
 
-export function formatPhone(phone: string) {
-  return phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '+1 ($1) $2-$3')
-}
+export { formatPhone }
 
 export function stamp(date: string | number, timeZone: string, options: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat('en-US', { timeZone, ...options }).format(new Date(date))
@@ -52,7 +52,7 @@ export class ApiError extends Error {
   }
 }
 
-export const demo = document.documentElement.dataset.api ? undefined : import('./demo')
+export const demo = document.documentElement.dataset.api && !preview ? undefined : import('./demo')
 
 export async function api<T>(url: string, body?: unknown, method = 'POST'): Promise<T> {
   if (demo) return (await demo).demoApi(url, body) as Promise<T>

@@ -1,0 +1,120 @@
+.page-heading { min-width: 0; }
+.page-heading p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-heading strong { color: var(--body); }
+.page-controls, .market-switch, .pilot-action, .revenue-estimate {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.page-controls { flex: none; }
+.market-switch {
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--rail);
+}
+.market-switch > * {
+  flex: 1;
+  text-align: center;
+  white-space: nowrap;
+  padding: 7px 9px;
+  border-radius: 6px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+}
+.market-switch a:hover { color: white; }
+.market-switch [aria-current] { background: #26315c; color: #ccd3ff; }
+.simulate svg { color: #aab7ff; }
+.pilot-action {
+  justify-content: center;
+  min-height: 39px;
+  padding: 0 14px;
+  background: var(--green);
+  color: #06291f;
+  font-weight: 660;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  text-decoration: none;
+}
+button.pilot-action:hover:enabled, a.pilot-action:hover {
+  color: #06291f;
+  border-color: transparent;
+  background: #76e9c7;
+}
+.overview header { margin-bottom: var(--gap); }
+.revenue-estimate {
+  gap: 14px;
+  margin-bottom: var(--gap);
+  background: linear-gradient(105deg, #15312f, #111c24);
+  border: 1px solid #264440;
+  border-radius: 14px;
+  padding: 12px var(--pad);
+}
+.revenue-estimate > svg { width: 24px; height: 24px; color: var(--green); }
+.revenue-estimate h2 { overflow-wrap: anywhere; font-size: 15px; font-weight: 540; }
+.revenue-estimate strong, .calculator strong { color: var(--green); font-size: 19px; font-weight: 670; }
+.revenue-estimate small { margin-top: 3px; color: #aec6c6; }
+.revenue-estimate .pilot-action { background: transparent; border-color: #417469; color: #83e9ca; }
+@media (min-width: 800px) {
+  main.overview { min-height: 750px; }
+}
+@media (max-width: 1000px) {
+  .page-controls { gap: 6px; }
+  .page-controls > :is(button, label) { padding-inline: 9px; gap: 6px; }
+  .page-controls > .pilot-action svg { display: none; }
+}
+@media (max-width: 799px) {
+  .page-heading, .page-controls { width: 100%; }
+  .page-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .page-controls > * { min-height: 42px; }
+  .page-controls .market-switch { padding: 3px; }
+  .revenue-estimate { flex-wrap: wrap; gap: 10px; }
+  .revenue-estimate > svg { display: none; }
+  .overview:has(.has-selection) .revenue-estimate { display: none; }
+}
+@media (max-width: 600px) {
+  .revenue-estimate .pilot-action { width: 100%; }
+}
+@media (max-width: 380px) {
+  .page-controls > :is(button, label) { padding-inline: 3px; font-size: 12px; }
+  .market-switch > * { padding-inline: 4px; }
+}
+
+.pilot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding: var(--pad);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.pilot p, .calculator-fields { font-size: 13px; color: var(--body); margin-top: 6px; }
+.pilot-price {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 13px 16px;
+}
+.pilot-price strong { font-size: 22px; letter-spacing: -.03em; }
+.pilot-price small { color: var(--green); margin-top: 3px; }
+.calculator-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+  margin-top: 14px;
+}
+.calculator-fields input { display: block; margin-top: 6px; font-size: 16px; }
+.calculator output {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 6px;
+}
+.pilot-next { text-align: center; }
+.pilot-next a { min-height: 45px; margin-bottom: 8px; }

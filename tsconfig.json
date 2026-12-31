@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "module": "ESNext", "moduleResolution": "Bundler", "jsx": "react-jsx",
     "target": "ES2023", "strict": true, "skipLibCheck": true,
     "esModuleInterop": true, "verbatimModuleSyntax": true,
     "forceConsistentCasingInFileNames": true

@@ -33,7 +33,9 @@ export function createApp(env: NodeJS.ProcessEnv = process.env, now = Date.now, 
   if ((origin || (env.HOST && !['localhost', '127.0.0.1', '::1'].includes(env.HOST))) && !operator) {
     throw new Error('Set OPERATOR_TOKEN before exposing CallPilot outside localhost')
   }
-  const store = new Store(env.DATA_FILE || 'data/callpilot.json', env.SEED_DEMO !== 'false', now())
+  const market = env.MARKET || undefined
+  if (market !== undefined && market !== 'za' && market !== 'us') throw new Error('MARKET must be us or za')
+  const store = new Store(env.DATA_FILE || 'data/callpilot.json', env.SEED_DEMO !== 'false', now(), market)
   const model = classifier(env, request)
   const sms = smsService(store, env, request)
   const deps = {store, now, model, sms, accountSid: env.TWILIO_ACCOUNT_SID || undefined}
@@ -49,7 +51,7 @@ export function createApp(env: NodeJS.ProcessEnv = process.env, now = Date.now, 
   function dashboard(): Dashboard {
     return {
       business: store.business, calls: store.calls, bookings: store.bookings, metrics: metrics(store),
-      webhookUrl: voice.webhookUrl, twilio: {signed: voice.signed, sms: sms.enabled}, provider: model.provider,
+      webhookUrl: voice.webhookUrl, twilio: {signed: voice.signed, sms: sms.enabled, ownerSms: sms.ownerSms, ownerWebhook: sms.ownerWebhook}, provider: model.provider,
     }
   }
 

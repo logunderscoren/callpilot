@@ -4,7 +4,10 @@ export interface Service {
   price: number
   keywords: string[]
 }
+export type Market = 'us' | 'za'
+export type Delivery = 'stub' | 'sent' | 'failed' | 'pending' | 'unknown'
 export interface Business {
+  market: Market
   id: string
   name: string
   greeting: string
@@ -38,7 +41,11 @@ export interface Call {
   bookedSlot?: string
   revenue: number
   smsRequested?: boolean
-  sms?: 'stub' | 'sent' | 'failed' | 'pending' | 'unknown'
+  sms?: Delivery
+  ownerAlert?: { sms?: Delivery; webhook?: Delivery }
+  estimatedValue?: number
+  issue?: string
+  address?: string
 }
 export interface Booking {
   id: string
@@ -56,6 +63,6 @@ export interface Dashboard {
   bookings: Booking[]
   metrics: { callsAnswered: number; bookingsConfirmed: number; recoveredRevenue: number; avgLatencyMs: number }
   webhookUrl: string
-  twilio: { signed: boolean; sms: boolean }
+  twilio: { signed: boolean; sms: boolean; ownerSms: boolean; ownerWebhook: boolean }
   provider: string
 }

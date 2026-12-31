@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { ArrowUpRight, Check, Plus, Trash2 } from 'lucide-react'
-import type { Booking, Business, Dashboard, Service } from '../shared/types'
-import { api, demo, errorText, formatPhone, money, sourceNames, when } from './lib'
+import type { Booking, Business, Dashboard, Market, Service } from '../shared/types'
+import { api, demo, errorText, formatPhone, sourceNames, when } from './lib'
+import { markets, money, parsePhone } from '../shared/market'
 import { Avatar, CopyButton } from './components'
 
-export function Bookings({ bookings, zone, inspect }: {
-  bookings: Booking[]; zone: string; inspect: (id: string) => void
+export function Bookings({ bookings, zone, market, inspect }: {
+  bookings: Booking[]; zone: string; market: Market; inspect: (id: string) => void
 }) {
   const [search, setSearch] = useState('')
-  const filtered = bookings.filter(item => [item.name, item.phone, item.service].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
+  const query = parsePhone(search) || search.trim().toLowerCase()
+  const filtered = bookings.filter(item => [item.name, item.phone, item.service].join(' ').toLowerCase().includes(query))
     .sort((a, b) => Date.parse(a.slot) - Date.parse(b.slot))
   return <section className="panel bookings">
     <div className="panel-head">
@@ -23,7 +25,7 @@ export function Bookings({ bookings, zone, inspect }: {
             <td><div className="actions"><Avatar name={item.name} /><div>{item.name}<small>{formatPhone(item.phone)}</small></div></div></td>
             <td>{when(item.slot, zone)}</td>
             <td>{item.service}</td><td>{sourceNames[item.source]}</td>
-            <td>{money(item.revenue)}</td>
+            <td>{money(item.revenue, market)}</td>
             <td><button className="icon" aria-label={'View call with ' + item.name} onClick={() => inspect(item.callId)}><ArrowUpRight /></button></td>
           </tr>)}
         </tbody>
@@ -38,7 +40,8 @@ export function Playbook({ business, saved }: { business: Business; saved: (next
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [success, setSuccess] = useState(false)
-  const { services, hours } = draft
+  const { services, hours, market } = draft
+  const { symbol, minPrice, maxPrice } = markets[market]
   function change(patch: Partial<Business>) {
     setDraft({ ...draft, ...patch })
     setError('')
@@ -92,16 +95,16 @@ export function Playbook({ business, saved }: { business: Business; saved: (next
     <fieldset disabled={busy} className="panel form-section wide">
       <div className="split"><h2>Services &amp; pricing</h2>
         <button type="button" disabled={services.length >= 80} onClick={() => change({ services: [
-          ...services, { id: 'service-' + Date.now(), name: '', price: 180, keywords: [] },
+          ...services, { id: 'service-' + Date.now(), name: '', price: minPrice, keywords: [] },
         ] })}><Plus /> Add service</button>
       </div>
       {services.map((service, i) => <div className="service" key={service.id}>
         <label>Service<input required maxLength={80} value={service.name} onChange={event => changeService(i, { name: event.target.value })} /></label>
-        <label>Price ($)<input required type="number" min={180} max={1200} value={service.price || ''} onChange={event => changeService(i, { price: +event.target.value })} /></label>
+        <label>Price ({symbol})<input required type="number" min={minPrice} max={maxPrice} value={service.price || ''} onChange={event => changeService(i, { price: +event.target.value })} /></label>
         <label>Keywords<input placeholder="Comma-separated" value={service.keywords.join(',')} onChange={event => changeService(i, { keywords: event.target.value.split(',') })} /></label>
         <button type="button" disabled={services.length === 1} className="icon" aria-label={'Remove ' + service.name} onClick={() => change({ services: services.filter(s => s !== service) })}><Trash2 /></button>
       </div>)}
-      <small>Use whole dollar prices from $180 to $1,200. Separate keywords with commas.</small>
+      <small>Enter whole numbers from {money(minPrice, market)} to {money(maxPrice, market)}. Separate keywords with commas.</small>
     </fieldset>
     <div className="wide save split">
       <div aria-live="polite">{success && <span className="positive"><Check /> Playbook saved</span>}{error && <span className="error">{error}</span>}</div>
@@ -122,6 +125,9 @@ export function Setup({ data }: { data: Dashboard }) {
     <div className="split">Intent classifier<strong>{data.provider}</strong></div>
     <div className="split">Signature verification<strong>{data.twilio.signed ? 'Enabled' : 'Unconfigured'}</strong></div>
     <div className="split">Booking SMS<strong>{data.twilio.sms ? 'Configured' : 'Simulated'}</strong></div>
+    <div className="split">Emergency SMS to owner<strong>{data.twilio.ownerSms ? 'Configured' : 'Unconfigured'}</strong></div>
+    <div className="split">Emergency webhook<strong>{data.twilio.ownerWebhook ? 'Configured' : 'Unconfigured'}</strong></div>
+    <p>For emergency alerts, set <code>OWNER_ALERT_PHONE</code> with Twilio SMS credentials or <code>OWNER_ALERT_WEBHOOK_URL</code> with an HTTPS endpoint.</p>
     <p>Set <code>TWILIO_AUTH_TOKEN</code> for signature verification. For optional SMS, configure <code>TWILIO_ACCOUNT_SID</code> and <code>TWILIO_FROM_NUMBER</code> on the server. Restart after changing the environment.</p>
   </section>
 }

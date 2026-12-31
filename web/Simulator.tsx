@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Mic, PhoneOff, Send, Square, Volume2, VolumeX } from 'lucide-react'
 import type { Business, Call } from '../shared/types'
+import { markets } from '../shared/market'
+import { OwnerAlert } from './Overview'
 import { api, errorText, when } from './lib'
 import { Modal, Status, Transcript } from './components'
 
@@ -37,6 +39,7 @@ export function Simulator({ business, select, dismiss }: {
   const [audio, setAudio] = useState(false)
   const recognition = useRef<Recognition | null>(null)
   const field = useRef<HTMLInputElement>(null)
+  const { locale } = markets[business.market]
   const finished = call && (call.endedAt || call.status !== 'live')
   function silence() {
     if (canSpeak) window.speechSynthesis.cancel()
@@ -52,7 +55,7 @@ export function Simulator({ business, select, dismiss }: {
     if (!canSpeak) return
     silence()
     const utterance = new SpeechSynthesisUtterance(text)
-    utterance.lang = 'en-US'
+    utterance.lang = locale
     utterance.onerror = ({ error }) => {
       if (error !== 'interrupted' && error !== 'canceled') setError('Voice playback unavailable. You can still use text.')
     }
@@ -90,7 +93,7 @@ export function Simulator({ business, select, dismiss }: {
     setError('')
     const mic = new Recognizer()
     recognition.current = mic
-    mic.lang = 'en-US'
+    mic.lang = locale
     mic.onresult = event => {
       if (mic !== recognition.current) return
       const text = event.results[0][0].transcript.trim()
@@ -128,6 +131,7 @@ export function Simulator({ business, select, dismiss }: {
       <small>Try a scenario or respond as the caller. Simulated calls appear in your feed.</small>
     </div>}
     {error && <p className="error" role="alert">{error} {call && <button onClick={dismiss}>Dismiss simulator</button>}</p>}
+    {call && <OwnerAlert call={call} />}
     {call?.bookedSlot && <p className="notice">Booked for {when(call.bookedSlot, business.timezone)}</p>}
     {!finished && <form className="composer" onSubmit={event => {
       event.preventDefault()

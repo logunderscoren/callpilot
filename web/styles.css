@@ -599,3 +599,32 @@ dialog .error, .notice { margin: 10px var(--pad) 15px; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none; }
 }
+
+/* Emergency calls */
+.owner-alert { color: var(--gold); font-size: 12px; font-weight: 550; white-space: normal; overflow-wrap: anywhere; }
+.owner-alert[data-state="sent"] { color: var(--green); }
+.owner-alert[data-state="failed"] { color: var(--red); }
+.feed-row:has(.owner-alert) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  row-gap: 6px;
+}
+.feed-row .owner-alert { grid-column: 2 / -1; }
+.emergency-card {
+  flex: none;
+  padding: 10px var(--pad);
+  background: #ff637809;
+  border-bottom: 1px solid var(--divider);
+  color: var(--body);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.emergency-card > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.emergency-card p { margin: 4px 0 0; }
+.details:has(.emergency-card) { overflow-y: auto; }
+.details:has(.emergency-card) .thread { min-height: 150px; }
+dialog .owner-alert { margin: 10px var(--pad) 15px; }
+
+@container (max-width: 184px) {
+  .recoveredRevenue .metric-body > div { font-size: min(13cqi, 22px); }
+}

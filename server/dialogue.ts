@@ -1,4 +1,5 @@
 import type { Call, Business, Booking } from '../shared/types.js'
+import { markets, money, parsePhone } from '../shared/market.js'
 import { preference, available, slotLabel } from './calendar.js'
 import type { Classification } from './classifier.js'
 
@@ -19,12 +20,16 @@ export function identify(text: string, business: Business) {
 }
 
 export function phoneIn(s: string) {
-  const number = s.match(/(?:\+\s*)?\d[\d\s().-]{7,22}\d/)?.[0]
-  if (!number) return
-  const digits = number.replace(/\D/g,'')
-  if (number.startsWith('+') && /^[1-9]\d{7,14}$/.test(digits)) return '+' + digits
-  if (/^1?\d{10}$/.test(digits)) return '+1' + digits.slice(-10)
+  for (const [candidate] of s.matchAll(/(?:\+\s*)?\d[\d\s().-]{7,}\d/g)) {
+    const phone = parsePhone(candidate)
+    if (phone) return phone
+  }
 }
+
+function addressIn(text: string) {
+  return text.match(/\b(?:at|address(?: is)?|to)\s*:?\s*(\d+[a-z]?\s+[\p{L}\d '.-]{1,70}?\b(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|way|boulevard|blvd|crescent|close|court|ct|place|pl|terrace|circle|parkway))\b/iu)?.[1]
+}
+
 function nameIn(text: string, bare: boolean) {
   const leader = /\b(?:my name(?: is|'s)|i am|i'm|this is|under the name|call me|name is)\s+/i
   const parts = text.replaceAll('’',"'").split(leader)
@@ -50,12 +55,15 @@ export function reply(call: Call, text: string, classification: Classification, 
     return 'Your appointment is confirmed for ' + slotLabel(call.bookedSlot, b.timezone) + '. Please contact the office for changes.'
   }
   const name = nameIn(text, !!slot && !call.name && !service && intent === 'unknown' && !yes)
+  call.address = addressIn(text) || call.address
   if (!call.bookedSlot) {
     if (name) call.name = name
     call.phone = phoneIn(text) || call.phone
     if (service) call.service = service.name
   }
   if (intent === 'emergency' || call.urgency === 'emergency') {
+    call.issue ??= text.slice(0, 240)
+    call.estimatedValue ??= service?.price ?? markets[b.market].average
     call.urgency = 'emergency'
     call.intent = 'emergency'
     call.status = 'escalated'
@@ -84,7 +92,7 @@ export function reply(call: Call, text: string, classification: Classification, 
   }
   if (call.intent === 'pricing') {
     delete call.proposedSlot
-    return selected.name + ' is estimated at $' + selected.price + '. Would you like me to find an appointment?'
+    return selected.name + ' is estimated at ' + money(selected.price, b.market) + '. Would you like me to find an appointment?'
   }
   call.intent = 'booking'
   const pref = preference(text, b.timezone, now, slot)
@@ -114,7 +122,7 @@ export function reply(call: Call, text: string, classification: Classification, 
   call.proposedSlot = offer
   call.offeredPrice = price
   const conflict = (pref.exact || (!pref.specified && slot && !declined)) && Date.parse(offer) !== start
-  const intro = (conflict ? 'That time is unavailable. ' : '') + 'I have ' + label + ' for ' + selected.name + ', estimated at $' + price + '. '
+  const intro = (conflict ? 'That time is unavailable. ' : '') + 'I have ' + label + ' for ' + selected.name + ', estimated at ' + money(price, b.market) + '. '
   if (!call.name) return intro + 'What name should I use?'
   if (!call.phone) return intro + 'What’s the best phone number to reach you?'
   return intro + 'Should I confirm that for ' + call.name + '?' + (smsEnabled ? ' Say yes to book, or yes and text me for a confirmation message.' : '')

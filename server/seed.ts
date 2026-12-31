@@ -1,18 +1,19 @@
 import { DateTime } from 'luxon'
-import type { Business, Booking, Call, Service } from '../shared/types.js'
+import type { Business, Booking, Call, Market, Service } from '../shared/types.js'
+import { markets, money } from '../shared/market.js'
 
-const catalog: Service[] = [
-  { id: 'ac-repair', name: 'AC repair', price: 480, keywords: ['ac', 'a c', 'a/c', 'air conditioning', 'air conditioner', 'not cooling', 'blowing warm air', 'hvac'] },
-  { id: 'burst-pipe', name: 'Burst pipe', price: 1200, keywords: ['burst pipe', 'pipe burst', 'broken pipe', 'flooding', 'water pouring', 'water spraying'] },
-  { id: 'teeth-cleaning', name: 'Teeth cleaning', price: 180, keywords: ['teeth cleaning', 'dental cleaning', 'cleaning my teeth', 'teeth cleaned', 'dentist', 'hygienist'] },
-  { id: 'brake-pads', name: 'Brake pads', price: 320, keywords: ['brake', 'brake pad', 'braking', 'squeaking brakes'] },
-  { id: 'drain', name: 'Drain cleaning', price: 240, keywords: ['drain', 'clog', 'clogged', 'blocked sink', 'backed up'] },
-  { id: 'furnace', name: 'Furnace repair', price: 550, keywords: ['furnace', 'heating repair', 'heat pump', 'no heat', 'heating system'] },
-  { id: 'water-heater', name: 'Water heater repair', price: 650, keywords: ['water heater', 'hot water', 'tankless'] },
-  { id: 'leak', name: 'Leak repair', price: 360, keywords: ['leak', 'leaking', 'dripping', 'plumber', 'plumbing', 'faucet'] },
-  { id: 'tune-up', name: 'Auto tune-up', price: 280, keywords: ['tune up', 'tune-up', 'car service', 'auto service', 'oil change', 'spark plug'] },
-  { id: 'color', name: 'Hair coloring', price: 220, keywords: ['hair color', 'coloring', 'colouring', 'highlights', 'balayage', 'root touch up'] },
-  { id: 'styling', name: 'Cut and style', price: 180, keywords: ['haircut', 'hair cut', 'cut and style', 'salon', 'blowout', 'hair styling'] },
+const catalog: (Omit<Service, 'price'> & { price: Record<Market, number> })[] = [
+  { id: 'ac-repair', name: 'AC repair', price: { us: 480, za: 3500 }, keywords: ['ac', 'a c', 'a/c', 'air conditioning', 'air conditioner', 'not cooling', 'blowing warm air', 'hvac'] },
+  { id: 'burst-pipe', name: 'Burst pipe', price: { us: 950, za: 6500 }, keywords: ['burst pipe', 'pipe burst', 'broken pipe', 'flooding', 'water pouring', 'water spraying'] },
+  { id: 'teeth-cleaning', name: 'Teeth cleaning', price: { us: 350, za: 2500 }, keywords: ['teeth cleaning', 'dental cleaning', 'cleaning my teeth', 'teeth cleaned', 'dentist', 'hygienist'] },
+  { id: 'brake-pads', name: 'Brake pads', price: { us: 420, za: 3200 }, keywords: ['brake', 'brake pad', 'braking', 'squeaking brakes'] },
+  { id: 'drain', name: 'Drain cleaning', price: { us: 400, za: 2800 }, keywords: ['drain', 'clog', 'clogged', 'blocked sink', 'backed up'] },
+  { id: 'furnace', name: 'Furnace repair', price: { us: 550, za: 3900 }, keywords: ['furnace', 'heating repair', 'heat pump', 'no heat', 'heating system'] },
+  { id: 'water-heater', name: 'Water heater repair', price: { us: 650, za: 4500 }, keywords: ['water heater', 'hot water', 'tankless'] },
+  { id: 'leak', name: 'Leak repair', price: { us: 360, za: 3000 }, keywords: ['leak', 'leaking', 'dripping', 'plumber', 'plumbing', 'faucet'] },
+  { id: 'tune-up', name: 'Auto tune-up', price: { us: 390, za: 2900 }, keywords: ['tune up', 'tune-up', 'car service', 'auto service', 'oil change', 'spark plug'] },
+  { id: 'color', name: 'Hair coloring', price: { us: 380, za: 2700 }, keywords: ['hair color', 'coloring', 'colouring', 'highlights', 'balayage', 'root touch up'] },
+  { id: 'styling', name: 'Cut and style', price: { us: 350, za: 2500 }, keywords: ['haircut', 'hair cut', 'cut and style', 'salon', 'blowout', 'hair styling'] },
 ]
 
 // Each request describes the service in the caller's own words.
@@ -67,14 +68,14 @@ const requests: [string, string, string][] = [
   ['Patrick James', 'ac-repair', 'Our central air conditioner won’t turn on this morning.'],
 ]
 
-export function seed(now: number, demo: boolean): { businesses: Business[]; calls: Call[]; bookings: Booking[] } {
+export function seed(now: number, demo: boolean, market: Market = 'us', name = 'Summit Home Services'): { businesses: Business[]; calls: Call[]; bookings: Booking[] } {
   const business: Business = {
     id: 'summit',
-    name: 'Summit Home Services',
-    greeting: 'Thanks for calling Summit Home Services. I’m the AI assistant. How can I help?',
-    timezone: 'America/Los_Angeles',
+    market, name,
+    greeting: `Thanks for calling ${name}. I’m the AI assistant. How can I help?`,
+    timezone: markets[market].timezone,
     hours: { open: '08:00', close: '18:00', days: [1, 2, 3, 4, 5, 6] },
-    services: structuredClone(catalog),
+    services: catalog.map(s => ({ ...s, price: s.price[market], keywords: [...s.keywords] })),
   }
   const calls: Call[] = []
   const bookings: Booking[] = []
@@ -93,8 +94,8 @@ export function seed(now: number, demo: boolean): { businesses: Business[]; call
   }
 
   requests.forEach(([name, serviceId, issue], index) => {
-    const service = catalog.find(item => item.id === serviceId)!
-    const phone = '+141555501' + String(index + 10)
+    const service = business.services.find(item => item.id === serviceId)!
+    const phone = markets[market].samplePrefix + String(index + 10)
     const ageMinutes = [2, 16, 39, 78][index] ?? (index - 3) * 219 + (index * 53 % 97)
     const end = now - ageMinutes * 60_000
     const status = serviceId === 'burst-pipe' ? 'escalated'
@@ -113,17 +114,17 @@ export function seed(now: number, demo: boolean): { businesses: Business[]; call
         'Yes, this is my cell.', 'I’ve requested a callback and included your question.')
     } else if (status === 'completed') {
       lines.push('Would you like me to check availability?', 'Just a price for now, please.',
-        'The listed price for ' + service.name + ' is $' + service.price + '. Would you like a time as well?',
-        'Thanks, I’ll call back once I know my schedule.', 'Sounds good. Thanks for calling Summit.')
+        'The listed price for ' + service.name + ' is ' + money(service.price, market) + '. Would you like a time as well?',
+        'Thanks, I’ll call back once I know my schedule.', 'Sounds good. Thanks for calling ' + business.name + '.')
     } else {
       const slot = availableSlot(end)
       bookedSlot = slot.toJSDate().toISOString()
       const time = slot.toFormat("cccc, LLL d 'at' h a")
       lines.push('I can check our calendar. Would the first opening work?',
         index % 2 ? 'Yes, what’s available?' : 'That would be great. How much is it?',
-        service.name + ' is $' + service.price + '. I have ' + time + '. Should I book that?',
+        service.name + ' is ' + money(service.price, market) + '. I have ' + time + '. Should I book that?',
         index % 3 ? 'Yes, please book it.' : 'That works for me. Please confirm it.',
-        'You’re booked for ' + time + ', ' + name.split(' ')[0] + '. Thanks for calling Summit.')
+        'You’re booked for ' + time + ', ' + name.split(' ')[0] + '. Thanks for calling ' + business.name + '.')
       bookings.push({ id: 'booking-' + id, callId: id, name, phone, service: service.name,
         slot: bookedSlot, revenue: service.price, source: 'demo' })
     }
@@ -136,6 +137,7 @@ export function seed(now: number, demo: boolean): { businesses: Business[]; call
       urgency: status === 'escalated' ? 'emergency' : 'routine',
       intent: status === 'escalated' ? 'emergency' : status === 'completed' ? 'pricing'
         : status === 'callback' ? 'callback' : 'booking',
+      ...(status === 'escalated' && { ownerAlert: { sms: 'stub' as const }, estimatedValue: service.price, issue }),
       revenue: bookedSlot ? service.price : 0,
       ...(bookedSlot && { bookedSlot, proposedSlot: bookedSlot, sms: 'stub' as const }),
       transcript: lines.map((text, i) => {

@@ -42,7 +42,7 @@ test('seeded dashboard reconciles revenue, calls, appointments and response time
   assert.equal(provider, 'deterministic')
   assert.equal(calls.length, 48)
   assert.equal(new Set(bookings.map(b => b.slot)).size, 30)
-  assert.deepEqual(metrics, { callsAnswered: 48, bookingsConfirmed: 30, recoveredRevenue: 10720, avgLatencyMs: 350 })
+  assert.deepEqual(metrics, { callsAnswered: 48, bookingsConfirmed: 30, recoveredRevenue: 13190, avgLatencyMs: 350 })
 })
 
 test('operator login protects snapshots, streams and changes', async t => {
@@ -92,7 +92,7 @@ test('HTTP simulation persists exactly one booking and recovers an interrupted c
   assert.equal(restored.call(live.id).status, 'failed')
   assert.equal(restored.call(booked.id).sms, 'unknown')
   assert.equal(restored.bookings.length, 1)
-  assert.equal(restored.bookings[0].revenue, 180)
+  assert.equal(restored.bookings[0].revenue, 350)
 })
 
 test('public URLs require HTTPS and an operator token, unconfigured voice is disabled', async t => {
@@ -156,4 +156,18 @@ test('static preview edits the playbook and updates booking metrics without an A
     assert.equal(snapshot.metrics.recoveredRevenue, initial.metrics.recoveredRevenue + 480)
     assert.equal(snapshot.calls[0].sms, 'stub')
   } finally { unsubscribe() }
+})
+
+test('MARKET=za serves a rand playbook and keeps currency fixed across operator updates', async t => {
+  const {api} = await launch(t, {MARKET:'za', OWNER_ALERT_WEBHOOK_URL:'https://example.org/owner'})
+  const {business, twilio} = await (await api('dashboard')).json()
+  assert.equal(business.market, 'za')
+  assert.equal(business.timezone, 'Africa/Johannesburg')
+  assert.equal(twilio.ownerWebhook, true)
+  assert.equal(twilio.ownerSms, false)
+  assert.equal((await api('business', {...business, market:'us'})).status, 400)
+  const {call} = await (await api('simulate-call', {text:'My pipe burst!'})).json()
+  assert.deepEqual(call.ownerAlert, {sms:'stub'})
+  assert.equal(call.estimatedValue, 6500)
+  assert.equal(call.phone, '+27825550100')
 })

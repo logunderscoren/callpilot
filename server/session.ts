@@ -15,7 +15,7 @@ const frameSchema = z.discriminatedUnion('type', [
 export interface Dependencies {
   store: Workspace
   model: ReturnType<typeof classifier>
-  sms: ReturnType<typeof smsService>
+  sms: Pick<ReturnType<typeof smsService>, 'enabled' | 'send' | 'alertOwner'>
   now: () => number
   accountSid?: string
 }
@@ -37,14 +37,23 @@ export class Session {
     this.waiting++
     return this.enqueue(() => this.dispatch(data)).finally(() => this.waiting--)
   }
+
+  private escalate(call: Call) {
+    if (call.ownerAlert || (call.urgency !== 'emergency' && call.status !== 'escalated')) return
+    // Network delivery must never hold up a spoken reply.
+    void this.deps.sms.alertOwner(call.id, new Date(this.deps.now()).toISOString())
+      .catch(() => console.error('Unable to record emergency alert', call.id))
+  }
+
   end(failed = false) {
     return this.enqueue(() => {
       if (this.closed || !this.id) return
       this.closed = true
-      this.deps.store.update(this.id, c => {
+      const call = this.deps.store.update(this.id, c => {
         c.endedAt = new Date(this.deps.now()).toISOString()
         if (c.status === 'live') c.status = failed ? 'failed' : 'completed'
       })
+      this.escalate(call)
     })
   }
 
@@ -100,6 +109,7 @@ export class Session {
       token = reply(c, text, detected, store.business, store.bookings, now(), sms.enabled && c.source === 'twilio' && c.phone === c.inboundNumber)
       c.transcript.push({ role:'assistant', text:token, at:at(), latencyMs:Math.max(1,Math.round(performance.now() - started)) })
     })
+    this.escalate(result)
     if (!current.bookedSlot && result.bookedSlot && (!sms.enabled || result.source === 'simulator' || result.smsRequested)) {
       void sms.send(id).catch(() => console.error('Unable to submit booking SMS'))
     }

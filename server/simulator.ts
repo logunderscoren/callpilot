@@ -1,3 +1,4 @@
+import { markets } from '../shared/market.js'
 import { z } from 'zod'
 import { Session, type Dependencies } from './session.js'
 import { HttpError, recordId } from '../shared/workspace.js'
@@ -18,7 +19,7 @@ export function simulator(deps: Dependencies) {
     if (!current) {
       if (callId) throw new HttpError(404, 'Simulation has ended or does not exist')
       const session = new Session(deps, 'simulator')
-      await session.handle({type:'setup', sessionId:id, callSid:id, from:'+14155550100'})
+      await session.handle({type:'setup', sessionId:id, callSid:id, from:markets[deps.store.business.market].samplePrefix + '00'})
       current = {session}
       active.set(id, current)
     }

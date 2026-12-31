@@ -6,7 +6,7 @@
   "engines": {"node": ">=22.12"},
   "scripts": {
     "build": "tsc -p server && tsc -p web && vite build",
-    "build:demo": "npm --prefix web run build",
+    "build:demo": "npm --prefix web run build && node scripts/publish-demo.mjs",
     "preview": "vite preview",
     "start": "node dist/server/index.js",
     "dev": "concurrently -k \"node --watch --import tsx server/index.ts\" \"vite\"",

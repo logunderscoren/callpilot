@@ -10,7 +10,9 @@ import { api, ApiError, demo, errorText, sourceNames, stamp } from './lib'
 import { Overview } from './Overview'
 import { Bookings, Playbook, Setup } from './Pages'
 import { Simulator } from './Simulator'
+import { MarketSwitcher, Pilot, PilotButton, RevenueEstimate } from './Pilot'
 import './styles.css'
+import './pilot.css'
 
 const pages = {
   Overview: LayoutGrid,
@@ -51,6 +53,7 @@ function App() {
   const [attempt, setAttempt] = useState(0)
   const [page, setPage] = useState<Page>('Overview')
   const [nav, setNav] = useState(false)
+  const [pilot, setPilot] = useState(false)
   const [sim, setSim] = useState(false)
   const [selected, setSelected] = useState<string>()
   const [source, setSource] = useState<Source>('all')
@@ -114,6 +117,7 @@ function App() {
     setSelected(id)
   }
   const { business } = data
+  const startPilot = () => setPilot(true)
   const traffic = page === 'Overview' || page === 'Bookings'
   const calls = data.calls.filter(c => source === 'all' || source === c.source).sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))
   const bookings = data.bookings.filter(b => source === 'all' || source === b.source)
@@ -148,29 +152,33 @@ function App() {
     </aside>
     <main className={page === 'Overview' ? 'overview' : ''}>
       <header>
-        <div>
+        <div className="page-heading">
           <div className="actions"><h1>{page}</h1>
             <span className={'connection' + (connected ? '' : ' offline')} role="status" title={demo ? 'Browser preview. Reload to reset your changes.' : undefined}><i className={connected ? 'dot' : 'dot off'} />{demo ? 'Demo' : connected ? 'Live' : 'Connecting'}</span>
           </div>
-          <p>{stamp(now, business.timezone, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · {new Intl.DateTimeFormat('en-US', {
-            timeZone: business.timezone, timeZoneName: 'longGeneric',
+          <p title={business.name}><strong>{business.name}</strong> · {stamp(now, business.timezone, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} · {new Intl.DateTimeFormat('en-US', {
+            timeZone: business.timezone, timeZoneName: 'shortGeneric',
           }).formatToParts(now).find(part => part.type === 'timeZoneName')?.value}</p>
         </div>
-        <div className="actions">
+        <div className="page-controls">
+          <MarketSwitcher market={business.market} demo={!!demo} />
           {traffic && <label className="select-trigger">
             <PhoneIncoming /><span>{sources[source]}</span><ChevronDown />
             <select aria-label="Call source" value={source} onChange={event => { setSelected(undefined); setSource(event.target.value as Source) }}>
               {Object.entries(sources).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
             </select>
           </label>}
-          <button className="primary" onClick={() => setSim(true)}><PhoneCall /> Simulate call</button>
+          <button className="simulate" onClick={() => setSim(true)}><PhoneCall /> Simulate call</button>
+          {page === 'Overview' && <PilotButton open={startPilot} />}
         </div>
       </header>
+      {page === 'Overview' && <RevenueEstimate business={business} open={startPilot} />}
       {page === 'Overview' && <Overview key={source + String(sim)} data={data} calls={calls} all={source === 'all'} now={now} selected={selected} select={setSelected} />}
-      {page === 'Bookings' && <Bookings bookings={bookings} zone={business.timezone} inspect={inspect} />}
+      {page === 'Bookings' && <Bookings market={business.market} bookings={bookings} zone={business.timezone} inspect={inspect} />}
       {page === 'Playbook' && <Playbook business={business} saved={business => setData(old => old && { ...old, business })} />}
       {page === 'Twilio setup' && <Setup data={data} />}
     </main>
+    {pilot && <Pilot business={business} close={() => setPilot(false)} />}
     {sim && <Simulator business={business} select={inspect} dismiss={() => { setSim(false); if (!connected) retry() }} />}
   </div>
 }

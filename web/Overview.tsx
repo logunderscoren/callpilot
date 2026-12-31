@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { CalendarCheck2, ChevronDown, Clock3, DollarSign, ListFilter, PhoneIncoming, Search, X, Zap } from 'lucide-react'
-import type { Call, Dashboard } from '../shared/types'
-import { ago, avgLatency, caller, elapsed, formatPhone, money, outcome, service, sourceNames, when } from './lib'
+import { CalendarCheck2, ChevronDown, Clock3, Banknote, ListFilter, PhoneIncoming, Search, X, Zap } from 'lucide-react'
+import type { Call, Dashboard, Market } from '../shared/types'
+import { ago, avgLatency, caller, elapsed, formatPhone, outcome, service, sourceNames, when } from './lib'
+import { money, parsePhone } from '../shared/market'
 import { Avatar, CopyButton, Status, Transcript } from './components'
 
 function Sparkline({ values, id }: { values: number[]; id: string }) {
@@ -44,7 +45,7 @@ export function Metrics({ data, calls, all }: { data: Dashboard; calls: Call[]; 
     {([
       ['callsAnswered', PhoneIncoming, 'Calls answered', values.callsAnswered.toLocaleString()],
       ['bookingsConfirmed', CalendarCheck2, 'Bookings confirmed', values.bookingsConfirmed.toLocaleString()],
-      ['recoveredRevenue', DollarSign, 'Revenue recovered', money(values.recoveredRevenue), 'Est.'],
+      ['recoveredRevenue', Banknote, 'Revenue recovered', money(values.recoveredRevenue, data.business.market), 'Est.'],
       ['avgLatencyMs', Zap, 'Avg. response latency', values.avgLatencyMs.toLocaleString(), 'ms'],
     ] as const).map(([key, Icon, label, value, unit]) =>
       <article key={key} className={'panel metric ' + key}>
@@ -58,21 +59,39 @@ export function Metrics({ data, calls, all }: { data: Dashboard; calls: Call[]; 
   </section>
 }
 
-function Details({ call, zone, now, back }: { call: Call; zone: string; now: number; back: () => void }) {
+export function OwnerAlert({ call }: { call: Call }) {
+  if (call.urgency !== 'emergency' && call.status !== 'escalated') return null
+  const { sms, webhook } = call.ownerAlert || {}
+  const state = sms || webhook
+  const mixed = sms && webhook && sms !== webhook
+  const label = (value: typeof state) => value === 'stub' ? 'simulated' : value || 'unconfigured'
+  const text = mixed ? 'Owner alert · SMS ' + label(sms) + ' · Webhook ' + label(webhook)
+    : state === 'stub' ? 'Owner alerted · simulated'
+    : state === 'sent' ? 'Owner alerted' : 'Owner alert · ' + label(state)
+  return <span className="owner-alert" data-state={mixed ? 'mixed' : state}>{text}</span>
+}
+
+function Details({ call, market, zone, now, back }: { call: Call; market: Market; zone: string; now: number; back: () => void }) {
   const transcript = call.transcript.map(t => (t.role === 'assistant' ? 'CallPilot' : caller(call)) + ': ' + t.text).join('\n')
   return <section className="panel details" aria-label="Call details">
     <div className="contact">
       <Avatar name={call.name} />
-      <div className="grow"><h2>{caller(call)}</h2><small>{formatPhone(call.phone)}</small></div>
+      <div className="grow"><h2>{caller(call)}</h2>{call.name && call.phone && <small>{formatPhone(call.phone)}</small>}</div>
       <Status status={call.status} />
       <button className="icon back" onClick={back} aria-label="Back to feed"><X /></button>
     </div>
     <dl className="metadata">
-      <div><dt>Service</dt><dd>{service(call)}{call.urgency === 'emergency' && <strong className="urgent"> · Emergency</strong>}</dd></div>
+      <div><dt>Service</dt><dd>{service(call)}</dd></div>
       <div><dt>Received</dt><dd>{when(call.startedAt, zone)}</dd></div>
       <div><dt>Duration</dt><dd><Clock3 />{elapsed(call.startedAt, call.endedAt || now)}</dd></div>
       <div><dt>Source</dt><dd>{sourceNames[call.source]}</dd></div>
     </dl>
+    {(call.urgency === 'emergency' || call.status === 'escalated') && <section className="emergency-card" aria-label="Emergency details">
+      <div><strong className="urgent">Emergency</strong><OwnerAlert call={call} /></div>
+      {call.issue && <p>{call.issue}</p>}
+      {call.address && <p>{call.address}</p>}
+      {call.estimatedValue != null && <p>Estimated value <strong>{money(call.estimatedValue, market)}</strong></p>}
+    </section>}
     <div className="panel-head">
       <h3>Transcript</h3>
       <CopyButton label="Copy" text={transcript} />
@@ -81,7 +100,7 @@ function Details({ call, zone, now, back }: { call: Call; zone: string; now: num
     {call.bookedSlot && <div className="booked-foot">
       <CalendarCheck2 />
       <div className="grow"><strong>Booking confirmed</strong><small>{when(call.bookedSlot, zone)}{call.sms && ' · SMS ' + (call.sms === 'stub' ? 'simulated' : call.sms)}</small></div>
-      <strong>{money(call.revenue)}</strong>
+      <strong>{money(call.revenue, market)}</strong>
     </div>}
   </section>
 }
@@ -93,8 +112,9 @@ export function Overview({ data, calls, all, now, selected, select }: {
   const [searchOpen, setSearchOpen] = useState(false)
   const [status, setStatus] = useState('')
   const zone = data.business.timezone
+  const query = parsePhone(search) || search.trim().toLowerCase()
   const visible = calls.filter(c => (!status || status === c.status) && [caller(c), c.phone, service(c)]
-    .join(' ').toLowerCase().includes(search.trim().toLowerCase()))
+    .join(' ').toLowerCase().includes(query))
   const chosen = visible.find(c => c.id === selected)
   const active = chosen || visible[0]
   return <>
@@ -128,10 +148,11 @@ export function Overview({ data, calls, all, now, selected, select }: {
             <Avatar name={call.name} />
             <div className="grow"><strong>{caller(call)}</strong><small>{service(call)}</small></div>
             <div className="row-right"><time>{ago(call.startedAt, now, zone)}</time><Status status={call.status} /></div>
+            <OwnerAlert call={call} />
           </button>)}
         </div>
       </section>
-      {active ? <Details call={active} zone={zone} now={now} back={() => select()} /> :
+      {active ? <Details call={active} market={data.business.market} zone={zone} now={now} back={() => select()} /> :
         <section className="panel details"><div className="empty">Select a call to see its transcript.</div></section>}
     </div>
   </>

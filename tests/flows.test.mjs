@@ -51,7 +51,7 @@ test('business validation rejects invalid hours, zones and conflicting service I
 test('simulation quotes, collects a name, reoffers and books once without sending real SMS', async t => {
   const { simulate, request, store } = fixture(t, twilio)
   const { call } = await simulate({ text: 'How much for brake pads?' })
-  assert.match(call.transcript.at(-1).text, /\$320/)
+  assert.match(call.transcript.at(-1).text, /\$420/)
   assert.equal(call.proposedSlot, undefined)
   const say = async text => (await simulate({ callId: call.id, text })).call
   const first = await say('Yes')
@@ -66,7 +66,7 @@ test('simulation quotes, collects a name, reoffers and books once without sendin
   assert.equal(request.mock.callCount(), 0)
   await assert.rejects(say('Yes'), { status: 404 })
   assert.equal(store.bookings.length, 1)
-  assert.equal(store.bookings[0].revenue, 320)
+  assert.equal(store.bookings[0].revenue, 420)
 })
 
 test('simulator rejects malformed input and explicitly ends an unfinished call', async t => {

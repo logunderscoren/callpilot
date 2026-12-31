@@ -1,5 +1,6 @@
 import { IANAZone } from 'luxon'
 import { z } from 'zod'
+import { markets } from './market.js'
 import type { Booking, Business, Call, Dashboard } from './types.js'
 
 // On a local network over plain HTTP, browsers may only expose getRandomValues.
@@ -15,6 +16,7 @@ const label = (length: number) => z.string().trim().min(1).max(length).refine(s 
 const hour = z.string().regex(/^(?:[01]\d|2[0-3]):00$/)
 const unique = (a: unknown[]) => new Set(a).size === a.length
 export const businessSchema = z.object({
+  market: z.enum(['us', 'za']).default('us'),
   id: label(80),
   name: label(100),
   greeting: label(500),
@@ -24,9 +26,16 @@ export const businessSchema = z.object({
     days: z.array(z.number().int().min(1).max(7)).min(1).max(7).refine(unique)
   }).refine(h => h.open < h.close, 'Closing time must follow opening time'),
   services: z.array(z.object({
-    id: label(80), name: label(80), price: z.number().int().min(180).max(1200),
+    id: label(80), name: label(80), price: z.number().int(),
     keywords: z.array(label(60)).max(40)
   })).min(1).max(80).refine(a => unique(a.map(s => s.id)) && unique(a.map(s => s.name.toLowerCase())), 'Duplicate service')
+}).superRefine(({ market, services }, ctx) => {
+  const { minPrice, maxPrice } = markets[market]
+  services.forEach(({price}, index) => {
+    if (price < minPrice || price > maxPrice) ctx.addIssue({
+      code: 'custom', path: ['services', index, 'price'], message: `Price must be between ${minPrice} and ${maxPrice}`
+    })
+  })
 })
 
 export type State = { businesses: Business[]; calls: Call[]; bookings: Booking[] }
@@ -62,6 +71,7 @@ export class Workspace {
   }
   setBusiness(b: Business) {
     if (b.id !== this.business.id) throw new HttpError(400, 'Cannot change business ID')
+    if (b.market !== this.business.market) throw new HttpError(400, 'Use a separate workspace for each currency')
     this.commit({ ...this.state, businesses: [b] })
   }
   add(call: Call) {
