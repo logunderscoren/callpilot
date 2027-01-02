@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: callpilot
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 3000
+      - key: MARKET
+        value: us
+      - key: SEED_DEMO
+        value: "true"
+      - key: DATA_FILE
+        value: /tmp/callpilot.json
+      - key: OPERATOR_TOKEN
+        generateValue: true
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_FROM_NUMBER
+        sync: false
+      - key: OWNER_ALERT_PHONE
+        sync: false
+      - key: OWNER_ALERT_WEBHOOK_URL
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
