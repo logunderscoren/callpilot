@@ -41,6 +41,7 @@ export function createApp(env: NodeJS.ProcessEnv = process.env, now = Date.now, 
   const deps = {store, now, model, sms, accountSid: env.TWILIO_ACCOUNT_SID || undefined}
   const simulate = simulator(deps)
   const app = express()
+  if (origin || env.TRUST_PROXY === 'true') app.set('trust proxy', 1)
   const server = createServer(app)
   app.use(helmet({
     contentSecurityPolicy: { directives: { 'upgrade-insecure-requests': origin ? [] : null } },
